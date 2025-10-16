@@ -1,114 +1,1741 @@
-import Image from "next/image";
-import { Geist, Geist_Mono } from "next/font/google";
+// pages/index.js
+"use client";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+import Head from "next/head";
+import { useState, useRef, useEffect } from "react";
+import SpecialRiceCarousel from "@/components/SpecialRiceCarousel";
+import TopSellingCarousel from "@/components/TopSellingCarousel";
+import Link from "next/link";
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+// Cart storage utilities
+const CART_STORAGE_KEY = "goldenGrains_cart";
+const USER_DETAILS_KEY = "goldenGrains_userDetails";
+
+const getStoredCart = () => {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored = localStorage.getItem(CART_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : [];
+  } catch (error) {
+    console.error("Error loading cart from storage:", error);
+    return [];
+  }
+};
+
+const getStoredUserDetails = () => {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = localStorage.getItem(USER_DETAILS_KEY);
+    return stored ? JSON.parse(stored) : null;
+  } catch (error) {
+    console.error("Error loading user details from storage:", error);
+    return null;
+  }
+};
+
+const saveCartToStorage = (cartItems) => {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+  } catch (error) {
+    console.error("Error saving cart to storage:", error);
+  }
+};
+
+const saveUserDetailsToStorage = (userDetails) => {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(USER_DETAILS_KEY, JSON.stringify(userDetails));
+  } catch (error) {
+    console.error("Error saving user details to storage:", error);
+  }
+};
 
 export default function Home() {
-  return (
-    <div
-      className={`${geistSans.className} ${geistMono.className} font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20`}
-    >
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              pages/index.js
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+  const [cartItems, setCartItems] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [bounceAnimation, setBounceAnimation] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [isCheckoutSuccess, setIsCheckoutSuccess] = useState(false);
+  const [userDetails, setUserDetails] = useState({
+    name: "",
+    location: "",
+    phone: "",
+  });
+  const cartRef = useRef(null);
+  const mobileMenuRef = useRef(null);
+  const checkoutRef = useRef(null);
+  const observerRef = useRef(null);
+
+  // Initialize cart and user details from localStorage on component mount
+  useEffect(() => {
+    setIsClient(true);
+    const savedCart = getStoredCart();
+    const savedUserDetails = getStoredUserDetails();
+    setCartItems(savedCart);
+    if (savedUserDetails) {
+      setUserDetails(savedUserDetails);
+    }
+  }, []);
+
+  // Save cart to localStorage whenever cartItems change
+  useEffect(() => {
+    if (isClient) {
+      saveCartToStorage(cartItems);
+    }
+  }, [cartItems, isClient]);
+
+  // Save user details to localStorage whenever they change
+  useEffect(() => {
+    if (isClient && userDetails.name) {
+      saveUserDetailsToStorage(userDetails);
+    }
+  }, [userDetails, isClient]);
+
+  // Close cart when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (cartRef.current && !cartRef.current.contains(event.target)) {
+        setIsCartOpen(false);
+      }
+      if (
+        mobileMenuRef.current &&
+        !mobileMenuRef.current.contains(event.target)
+      ) {
+        setIsMobileMenuOpen(false);
+      }
+      if (
+        checkoutRef.current &&
+        !checkoutRef.current.contains(event.target) &&
+        isCheckoutOpen
+      ) {
+        setIsCheckoutOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isCheckoutOpen]);
+
+  // Mouse move effect for parallax
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      setMousePosition({
+        x: (e.clientX / window.innerWidth) * 100,
+        y: (e.clientY / window.innerHeight) * 100,
+      });
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
+  }, []);
+
+  // Scroll progress tracking
+  useEffect(() => {
+    const handleScroll = () => {
+      const totalScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const progress = (window.scrollY / totalScroll) * 100;
+      setScrollProgress(progress);
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Intersection Observer for scroll animations
+  useEffect(() => {
+    observerRef.current = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("animate-in");
+            const section = entry.target.getAttribute("data-section");
+            if (section) setActiveSection(section);
+          }
+        });
+      },
+      { threshold: 0.15, rootMargin: "-50px" }
+    );
+
+    const animatedElements = document.querySelectorAll(".scroll-animate");
+    animatedElements.forEach((el) => observerRef.current.observe(el));
+
+    return () => {
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
+    };
+  }, []);
+
+  // Prevent body scroll when mobile menu is open
+  useEffect(() => {
+    if (isMobileMenuOpen || isCheckoutOpen || isCheckoutSuccess) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "unset";
+    }
+  }, [isMobileMenuOpen, isCheckoutOpen, isCheckoutSuccess]);
+
+  const features = [
+    {
+      icon: "🚚",
+      title: "Free Shipping",
+      desc: "On orders over $50",
+      color: "from-blue-500 to-blue-600",
+    },
+    {
+      icon: "🌱",
+      title: "100% Organic",
+      desc: "Certified organic products",
+      color: "from-green-500 to-green-600",
+    },
+    {
+      icon: "💎",
+      title: "Premium Quality",
+      desc: "Carefully selected grains",
+      color: "from-purple-500 to-purple-600",
+    },
+    {
+      icon: "⏰",
+      title: "Fast Delivery",
+      desc: "Within 2-3 business days",
+      color: "from-red-500 to-red-600",
+    },
+  ];
+
+  const testimonials = [
+    {
+      id: 1,
+      name: "Sarah Chen",
+      role: "Professional Chef",
+      content:
+        "The quality of Golden Grains rice is exceptional. My customers can taste the difference!",
+      rating: 5,
+      image:
+        "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150&h=150&fit=crop&crop=face&q=80",
+    },
+    {
+      id: 2,
+      name: "Miguel Rodriguez",
+      role: "Food Blogger",
+      content:
+        "As someone who cooks rice daily, I can confidently say this is the best rice I've ever used.",
+      rating: 5,
+      image:
+        "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face&q=80",
+    },
+    {
+      id: 3,
+      name: "Aisha Patel",
+      role: "Nutritionist",
+      content:
+        "The nutritional value and purity of these rice varieties are unmatched in the market.",
+      rating: 5,
+      image:
+        "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=150&h=150&fit=crop&crop=face&q=80",
+    },
+  ];
+
+  const recipes = [
+    {
+      id: 1,
+      title: "Perfect Basmati Pilaf",
+      time: "25 mins",
+      difficulty: "Easy",
+      image:
+        "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400&h=300&fit=crop&q=80",
+    },
+    {
+      id: 2,
+      title: "Black Rice Buddha Bowl",
+      time: "30 mins",
+      difficulty: "Medium",
+      image:
+        "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&h=300&fit=crop&q=80",
+    },
+    {
+      id: 3,
+      title: "Spanish Paella",
+      time: "45 mins",
+      difficulty: "Hard",
+      image:
+        "https://images.unsplash.com/photo-1536304993881-ff6e9eefa2a6?w=400&h=300&fit=crop&q=80",
+    },
+  ];
+
+  const sustainabilityData = [
+    {
+      metric: "98%",
+      label: "Water Saved",
+      description: "Through efficient irrigation",
+    },
+    {
+      metric: "500+",
+      label: "Farmers Supported",
+      description: "Across 15 countries",
+    },
+    {
+      metric: "Zero",
+      label: "Chemical Waste",
+      description: "100% natural farming",
+    },
+    {
+      metric: "100%",
+      label: "Biodegradable",
+      description: "Eco-friendly packaging",
+    },
+  ];
+
+  const addToCart = (product) => {
+    setCartItems((prevItems) => {
+      const existingItem = prevItems.find((item) => item.id === product.id);
+      let newItems;
+
+      if (existingItem) {
+        newItems = prevItems.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      } else {
+        newItems = [...prevItems, { ...product, quantity: 1 }];
+      }
+
+      // Save to localStorage immediately
+      if (isClient) {
+        saveCartToStorage(newItems);
+      }
+
+      return newItems;
+    });
+
+    // Trigger bounce animation
+    setBounceAnimation(true);
+    setTimeout(() => setBounceAnimation(false), 600);
+  };
+
+  const removeFromCart = (productId) => {
+    setCartItems((prevItems) => {
+      const newItems = prevItems.filter((item) => item.id !== productId);
+
+      // Save to localStorage immediately
+      if (isClient) {
+        saveCartToStorage(newItems);
+      }
+
+      return newItems;
+    });
+  };
+
+  const updateQuantity = (productId, newQuantity) => {
+    if (newQuantity < 1) {
+      removeFromCart(productId);
+      return;
+    }
+
+    setCartItems((prevItems) => {
+      const newItems = prevItems.map((item) =>
+        item.id === productId ? { ...item, quantity: newQuantity } : item
+      );
+
+      // Save to localStorage immediately
+      if (isClient) {
+        saveCartToStorage(newItems);
+      }
+
+      return newItems;
+    });
+  };
+
+  const clearCart = () => {
+    setCartItems([]);
+    if (isClient) {
+      saveCartToStorage([]);
+    }
+  };
+
+  const getTotalPrice = () => {
+    return cartItems
+      .reduce((total, item) => {
+        const price = parseFloat(item.price.replace("$", ""));
+        return total + price * item.quantity;
+      }, 0)
+      .toFixed(2);
+  };
+
+  const getTotalItems = () => {
+    return cartItems.reduce((total, item) => total + item.quantity, 0);
+  };
+
+  const handleCheckout = () => {
+    if (cartItems.length === 0) return;
+
+    setIsCartOpen(false);
+    setIsCheckoutOpen(true);
+  };
+
+  const handleUserDetailsSubmit = (e) => {
+    e.preventDefault();
+
+    // Prepare WhatsApp message
+    const productDetails = cartItems
+      .map((item) => `${item.name} (${item.quantity} x ${item.price})`)
+      .join("%0A");
+
+    const message = `New Order from Golden Grains%0A%0A*Customer Details:*%0AName: ${
+      userDetails.name
+    }%0ALocation: ${userDetails.location}%0APhone: ${
+      userDetails.phone
+    }%0A%0A*Order Details:*%0A${productDetails}%0A%0A*Total: $${getTotalPrice()}*%0A%0APlease contact the customer to confirm the order.`;
+
+    // Show success animation first
+    setIsCheckoutOpen(false);
+    setIsCheckoutSuccess(true);
+
+    // Open WhatsApp after 2 seconds
+    setTimeout(() => {
+      window.open(`https://wa.me/918918960117?text=${message}`, "_blank");
+    }, 2000);
+
+    // Clear cart and hide success modal after 5 seconds
+    setTimeout(() => {
+      clearCart(); // This will clear both state and localStorage
+      setIsCheckoutSuccess(false);
+    }, 5000);
+  };
+
+  const handleUserDetailsChange = (e) => {
+    const { name, value } = e.target;
+    setUserDetails((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const CartItem = ({ item, compact = false }) => {
+    const [removing, setRemoving] = useState(false);
+
+    const handleRemove = () => {
+      setRemoving(true);
+      setTimeout(() => removeFromCart(item.id), 300);
+    };
+
+    // Conditional classes for compact mode
+    const containerClasses = compact
+      ? "p-2 mb-2 rounded-xl"
+      : "p-4 mb-3 rounded-2xl";
+
+    const nameClass = compact
+      ? "text-xs font-semibold text-amber-900 truncate"
+      : "text-sm font-semibold text-amber-900 truncate";
+
+    const weightClass = compact
+      ? "text-[10px] text-amber-600 mt-0.5"
+      : "text-xs text-amber-600 mt-1";
+
+    const priceClass = compact
+      ? "text-sm font-bold text-amber-700 mt-0.5"
+      : "text-lg font-bold text-amber-700 mt-1";
+
+    const quantityBtnClass = compact ? "w-6 h-6 text-sm" : "w-8 h-8";
+
+    return (
+      <div
+        className={`bg-gradient-to-r from-amber-50 to-orange-50 ${containerClasses} transition-all duration-300 transform ${
+          removing
+            ? "scale-95 opacity-0 -translate-x-4"
+            : "scale-100 opacity-100 translate-x-0"
+        } hover:shadow-lg border border-amber-100/50`}
+      >
+        <div
+          className={`flex items-center ${compact ? "space-x-2" : "space-x-4"}`}
+        >
+          <div className="relative">
+            <img
+              src={item.image}
+              alt={item.name}
+              className={`${
+                compact ? "w-12 h-12" : "w-16 h-16"
+              } object-cover rounded-xl shadow-md`}
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <div
+              className={`absolute -top-1 -right-1 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-full flex items-center justify-center text-xs font-bold shadow-lg ${
+                compact ? "w-4 h-4 text-[10px]" : "w-6 h-6"
+              }`}
+            >
+              {item.quantity}
+            </div>
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <h4 className={nameClass}>{item.name}</h4>
+            <p className={weightClass}>{item.weight}</p>
+            <p className={priceClass}>{item.price}</p>
+          </div>
+
+          <div
+            className={`flex items-center ${
+              compact ? "space-x-1" : "space-x-2"
+            }`}
           >
-            Read our docs
-          </a>
+            <button
+              onClick={() => updateQuantity(item.id, item.quantity - 1)}
+              className={`rounded-full bg-gradient-to-r from-amber-200 to-amber-300 text-amber-700 flex items-center justify-center hover:from-amber-300 hover:to-amber-400 transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-110 ${quantityBtnClass}`}
+            >
+              <span className="font-bold">−</span>
+            </button>
+
+            <span
+              className={`text-center text-amber-900 bg-white rounded-lg shadow-inner ${
+                compact ? "text-xs py-0.5 w-6" : "text-sm py-1 w-8"
+              }`}
+            >
+              {item.quantity}
+            </span>
+
+            <button
+              onClick={() => updateQuantity(item.id, item.quantity + 1)}
+              className={`rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white flex items-center justify-center hover:from-amber-600 hover:to-amber-700 transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-110 ${quantityBtnClass}`}
+            >
+              <span className="font-bold">+</span>
+            </button>
+
+            <button
+              onClick={handleRemove}
+              className={`rounded-full bg-gradient-to-r from-red-100 to-red-200 text-red-600 flex items-center justify-center hover:from-red-200 hover:to-red-300 transition-all duration-200 shadow-md hover:shadow-lg transform hover:scale-110 ml-1 ${
+                compact ? "w-6 h-6" : "w-8 h-8"
+              }`}
+            >
+              <svg
+                className={compact ? "w-3 h-3" : "w-4 h-4"}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=default-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+      </div>
+    );
+  };
+
+  const StarRating = ({ rating }) => {
+    return (
+      <div className="flex space-x-1">
+        {[...Array(5)].map((_, i) => (
+          <svg
+            key={i}
+            className={`w-4 h-4 ${
+              i < rating ? "text-amber-400 fill-current" : "text-gray-300"
+            }`}
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-white to-amber-50 overflow-hidden">
+      <Head>
+        <title>
+          Golden Grains Premium Rice | World's Finest Rice Collection
+        </title>
+        <meta
+          name="description"
+          content="Discover our premium collection of organic and specialty rice from around the world. Free shipping on orders over $50."
+        />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="/favicon.ico" />
+      </Head>
+
+      <style jsx global>{`
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(40px) scale(0.95);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+        @keyframes float {
+          0%,
+          100% {
+            transform: translateY(0px) rotate(0deg);
+          }
+          50% {
+            transform: translateY(-20px) rotate(1deg);
+          }
+        }
+        @keyframes shimmer {
+          0% {
+            background-position: -1000px 0;
+          }
+          100% {
+            background-position: 1000px 0;
+          }
+        }
+        @keyframes typewriter {
+          from {
+            width: 0;
+          }
+          to {
+            width: 100%;
+          }
+        }
+        @keyframes blink {
+          0%,
+          100% {
+            opacity: 1;
+          }
+          50% {
+            opacity: 0;
+          }
+        }
+        @keyframes gradient-shift {
+          0%,
+          100% {
+            background-position: 0% 50%;
+          }
+          50% {
+            background-position: 100% 50%;
+          }
+        }
+        @keyframes slideInFromTop {
+          from {
+            opacity: 0;
+            transform: translateY(-100%);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        @keyframes pulse-glow {
+          0%,
+          100% {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.3);
+          }
+          50% {
+            box-shadow: 0 0 40px rgba(245, 158, 11, 0.6);
+          }
+        }
+        @keyframes rotate3d {
+          from {
+            transform: perspective(1000px) rotateY(0deg);
+          }
+          to {
+            transform: perspective(1000px) rotateY(360deg);
+          }
+        }
+        @keyframes wave {
+          0% {
+            transform: translateX(0);
+          }
+          50% {
+            transform: translateX(-10px);
+          }
+          100% {
+            transform: translateX(0);
+          }
+        }
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+            transform: scale(0.9);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+
+        .animate-in {
+          animation: fadeInUp 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        .scroll-animate {
+          opacity: 0;
+        }
+        .floating {
+          animation: float 6s ease-in-out infinite;
+        }
+        .shimmer {
+          background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 255, 255, 0.4),
+            transparent
+          );
+          background-size: 1000px 100%;
+          animation: shimmer 2s infinite;
+        }
+        .typewriter {
+          overflow: hidden;
+          border-right: 2px solid;
+          white-space: nowrap;
+          animation: typewriter 3s steps(40) 1s both, blink 0.8s infinite;
+        }
+        .glass-effect {
+          backdrop-filter: blur(20px);
+          background: rgba(255, 255, 255, 0.1);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .gradient-text {
+          background: linear-gradient(
+            135deg,
+            #d97706 0%,
+            #92400e 50%,
+            #f59e0b 100%
+          );
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+        }
+        .hover-3d {
+          transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .hover-3d:hover {
+          transform: translateY(-10px) rotateX(5deg) rotateY(5deg);
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        .morph-border {
+          background: linear-gradient(90deg, #f59e0b, #d97706, #f59e0b);
+          background-size: 200% 100%;
+          animation: gradient-shift 3s ease infinite;
+        }
+        .parallax-bg {
+          transform: translate(calc(var(--x) / 50), calc(var(--y) / 50));
+        }
+        .mobile-menu-slide {
+          animation: slideInFromTop 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)
+            forwards;
+        }
+        .pulse-glow {
+          animation: pulse-glow 2s ease-in-out infinite;
+        }
+        .rotate-3d {
+          animation: rotate3d 20s linear infinite;
+        }
+        .wave-animation {
+          animation: wave 2s ease-in-out infinite;
+        }
+        .animate-fadeIn {
+          animation: fadeIn 0.5s ease-out;
+        }
+
+        .scroll-progress {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 3px;
+          background: linear-gradient(90deg, #f59e0b, #d97706, #f59e0b);
+          transform-origin: left;
+          z-index: 1000;
+        }
+
+        @media (max-width: 768px) {
+          .typewriter {
+            animation: none;
+            border-right: none;
+            white-space: normal;
+          }
+        }
+        @keyframes gradient-x {
+          0%,
+          100% {
+            background-position: 0% 50%;
+          }
+          50% {
+            background-position: 100% 50%;
+          }
+        }
+
+        .animate-gradient-x {
+          background-size: 200% 200%;
+          animation: gradient-x 6s ease infinite;
+        }
+      `}</style>
+
+      {/* Scroll Progress Bar */}
+      <div
+        className="scroll-progress"
+        style={{ transform: `scaleX(${scrollProgress / 100})` }}
+      ></div>
+
+      {/* Checkout Success Modal */}
+      {isCheckoutSuccess && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          {/* Background Overlay */}
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-md"></div>
+
+          {/* Success Card */}
+          <div className="relative bg-white rounded-3xl p-8 max-w-md w-full mx-auto shadow-2xl border border-white/40 animate-fadeIn">
+            {/* Check Icon */}
+            <div className="flex justify-center mb-6">
+              <div className="w-24 h-24 rounded-full bg-gradient-to-r from-green-400 to-emerald-500 flex items-center justify-center shadow-lg animate-bounce">
+                <svg
+                  className="h-16 w-16 text-white"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={3}
+                    d="M5 13l4 4L19 7"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            {/* Text */}
+            <h3 className="text-2xl font-bold text-center mb-4 text-gray-800">
+              🎉 Order Successful!
+            </h3>
+            <p className="text-gray-600 text-center mb-6 text-lg">
+              Your order has been placed successfully. <br /> We'll contact you
+              shortly via WhatsApp.
+            </p>
+
+            {/* WhatsApp Icon */}
+            <div className="flex justify-center mb-4">
+              <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center">
+                <svg
+                  className="w-8 h-8 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893-.001-3.189-1.26-6.189-3.548-8.428" />
+                </svg>
+              </div>
+            </div>
+
+            {/* Loader */}
+            <div className="flex justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500"></div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Checkout Modal */}
+      {isCheckoutOpen && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
+          {/* Background Overlay */}
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setIsCheckoutOpen(false)}
+          ></div>
+
+          {/* Checkout Form */}
+          <div
+            ref={checkoutRef}
+            className="relative bg-white rounded-2xl p-6 max-w-md w-full mx-auto shadow-2xl border border-amber-200/30 animate-fadeIn max-h-[90vh] overflow-y-auto"
+          >
+            {/* Header */}
+            <div className="flex justify-between items-center mb-6 pb-4 border-b border-amber-200">
+              <h3 className="text-2xl font-serif font-bold text-amber-900">
+                Complete Your Order
+              </h3>
+              <button
+                onClick={() => setIsCheckoutOpen(false)}
+                className="w-8 h-8 rounded-full bg-amber-100 hover:bg-amber-200 transition duration-300 flex items-center justify-center"
+              >
+                <svg
+                  className="w-4 h-4 text-amber-700"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <form onSubmit={handleUserDetailsSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-amber-700 mb-2">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  value={userDetails.name}
+                  onChange={handleUserDetailsChange}
+                  required
+                  className="w-full px-4 py-3 border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition duration-300 bg-white"
+                  placeholder="Enter your full name"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-amber-700 mb-2">
+                  Delivery Location *
+                </label>
+                <textarea
+                  name="location"
+                  value={userDetails.location}
+                  onChange={handleUserDetailsChange}
+                  required
+                  rows={3}
+                  className="w-full px-4 py-3 border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition duration-300 bg-white resize-none"
+                  placeholder="Enter your complete delivery address"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-amber-700 mb-2">
+                  Phone Number *
+                </label>
+                <input
+                  type="tel"
+                  name="phone"
+                  value={userDetails.phone}
+                  onChange={handleUserDetailsChange}
+                  required
+                  className="w-full px-4 py-3 border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition duration-300 bg-white"
+                  placeholder="Enter your phone number"
+                />
+              </div>
+
+              {/* Order Summary */}
+              <div className="bg-amber-50 rounded-xl p-4 mt-6 border border-amber-200">
+                <h4 className="font-semibold text-amber-800 mb-3">
+                  Order Summary
+                </h4>
+                <div className="space-y-2 mb-3 max-h-32 overflow-y-auto">
+                  {cartItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex justify-between text-sm text-amber-700"
+                    >
+                      <span>
+                        {item.name} (x{item.quantity})
+                      </span>
+                      <span>
+                        $
+                        {(
+                          parseFloat(item.price.replace("$", "")) *
+                          item.quantity
+                        ).toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-between items-center pt-3 border-t border-amber-200">
+                  <span className="font-semibold text-amber-800">Total:</span>
+                  <span className="text-lg font-bold text-amber-900">
+                    ${getTotalPrice()}
+                  </span>
+                </div>
+                <p className="text-xs text-amber-600 mt-2">
+                  {getTotalItems()} item{getTotalItems() !== 1 ? "s" : ""} •
+                  Free shipping
+                </p>
+              </div>
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                className="w-full bg-gradient-to-r from-amber-500 to-amber-600 text-white py-4 rounded-xl font-bold hover:from-amber-600 hover:to-amber-700 transition-all duration-300 transform hover:scale-105 shadow-lg flex items-center justify-center space-x-3 mt-4"
+              >
+                <svg
+                  className="w-5 h-5"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893-.001-3.189-1.26-6.189-3.548-8.428" />
+                </svg>
+                <span>Complete Order via WhatsApp</span>
+              </button>
+
+              <p className="text-xs text-amber-600 text-center mt-3">
+                You'll be redirected to WhatsApp to confirm your order
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Animated Background Elements */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div
+          className="absolute w-72 h-72 bg-gradient-to-r from-amber-200 to-yellow-200 rounded-full blur-3xl opacity-20 floating"
+          style={{
+            top: `${mousePosition.y / 2}%`,
+            left: `${mousePosition.x / 2}%`,
+            transform: `translate(-50%, -50%)`,
+          }}
+        ></div>
+        <div
+          className="absolute w-96 h-96 bg-gradient-to-r from-orange-200 to-amber-300 rounded-full blur-3xl opacity-15 floating"
+          style={{
+            top: `${100 - mousePosition.y / 2}%`,
+            right: `${mousePosition.x / 2}%`,
+            animationDelay: "2s",
+            transform: `translate(50%, -50%)`,
+          }}
+        ></div>
+        <div
+          className="absolute w-64 h-64 bg-gradient-to-r from-amber-100 to-orange-100 rounded-full blur-3xl opacity-10 floating"
+          style={{
+            top: `${mousePosition.y}%`,
+            left: `${100 - mousePosition.x}%`,
+            animationDelay: "4s",
+            transform: `translate(-50%, -50%)`,
+          }}
+        ></div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/40 backdrop-blur-xl shadow-none transition-all duration-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-6">
+            {/* Logo */}
+            <div className="flex items-center space-x-3">
+              <div className="relative group">
+                <div className="w-12 h-12 bg-gradient-to-r from-amber-500 to-amber-600 rounded-2xl flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition duration-500 floating pulse-glow">
+                  <span className="text-white text-xl font-bold">GG</span>
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-r from-amber-400 to-amber-500 rounded-2xl opacity-0 group-hover:opacity-100 blur-lg transition duration-500 -z-10"></div>
+              </div>
+              <span className="font-serif font-bold hidden sm:block gradient-text text-2xl transition-all duration-500">
+                Golden Grains
+              </span>
+            </div>
+
+            {/* Desktop Menu */}
+            <div className="hidden md:flex space-x-8">
+              {[
+                "Special",
+                "Top Selling",
+                "Products",
+                "Story",
+                "Recipes",
+                "Sustainability",
+                "Testimonials",
+                "Contact",
+              ].map((item) => (
+                <a
+                  key={item}
+                  href={`#${item.toLowerCase().replace(" ", "-")}`}
+                  className={`relative font-medium transition-all duration-500 group text-black hover:text-amber-300`}
+                >
+                  {item}
+                  <span className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-amber-500 to-amber-600 transition-all duration-500 w-0 group-hover:w-full"></span>
+                </a>
+              ))}
+            </div>
+
+            {/* Right Buttons */}
+            <div className="flex items-center space-x-4">
+              {/* Search */}
+              <button className="p-3 rounded-2xl transition-all duration-300 group hover:bg-white/10">
+                <svg
+                  className="w-6 h-6 transform group-hover:scale-110 transition duration-300 text-black"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </button>
+
+              {/* Enhanced Cart Button */}
+              <div className="relative" ref={cartRef}>
+                {/* Cart Button */}
+                <button
+                  onClick={() => setIsCartOpen(!isCartOpen)}
+                  className={`relative p-3 rounded-2xl hover:bg-amber-100/50 transition-all duration-300 group hover-3d ${
+                    bounceAnimation ? "animate-bounce" : ""
+                  }`}
+                >
+                  <svg
+                    className="w-6 h-6 text-amber-600 transform group-hover:scale-110 transition duration-300"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                    />
+                  </svg>
+                  {getTotalItems() > 0 && (
+                    <span className="absolute -top-2 -right-2 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-full w-6 h-6 text-xs flex items-center justify-center shadow-lg transform group-hover:scale-125 transition duration-300">
+                      {getTotalItems()}
+                    </span>
+                  )}
+                </button>
+
+                {/* Desktop Cart Dropdown */}
+                <div
+                  className={`absolute right-0 mt-2 w-72 lg:w-80 xl:w-96 rounded-2xl shadow-2xl border border-amber-200/30 z-50 transform transition-all duration-500 bg-white overflow-hidden hidden sm:block ${
+                    isCartOpen
+                      ? "scale-100 opacity-100 translate-y-0 pointer-events-auto"
+                      : "scale-95 opacity-0 translate-y-2 pointer-events-none"
+                  }`}
+                >
+                  <div className="absolute inset-0 bg-gradient-to-r from-amber-200 via-amber-100 to-amber-300 animate-gradient-x -z-10"></div>
+                  <div className="p-4 relative">
+                    {/* Header */}
+                    <div className="flex justify-between items-center mb-4">
+                      <div>
+                        <h3 className="text-xl font-serif font-bold text-amber-800">
+                          Shopping Cart
+                        </h3>
+                        <p className="text-xs text-amber-600">
+                          {getTotalItems()} items
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setIsCartOpen(false)}
+                        className="w-8 h-8 rounded-xl bg-amber-100 hover:bg-amber-200 transition duration-300 flex items-center justify-center"
+                      >
+                        <svg
+                          className="w-4 h-4 text-amber-700"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M6 18L18 6M6 6l12 12"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+
+                    {/* Cart Items */}
+                    <div className="max-h-64 overflow-y-auto pr-1">
+                      {cartItems.length === 0 ? (
+                        <div className="text-center py-6">
+                          <div className="w-16 h-16 bg-amber-200 rounded-2xl flex items-center justify-center mx-auto mb-3 floating">
+                            <svg
+                              className="w-8 h-8 text-amber-500"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
+                              />
+                            </svg>
+                          </div>
+                          <p className="text-amber-700 font-medium text-sm">
+                            Your cart is empty
+                          </p>
+                          <p className="text-xs text-amber-600 mt-1">
+                            Add some delicious rice!
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {cartItems.map((item) => (
+                            <CartItem key={item.id} item={item} compact />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Cart Total */}
+                    {cartItems.length > 0 && (
+                      <div className="border-t border-amber-200/50 mt-4 pt-4">
+                        <div className="flex justify-between items-center mb-4 text-sm text-amber-800">
+                          <span className="font-semibold">Subtotal:</span>
+                          <span className="text-lg font-bold text-amber-900">
+                            ${getTotalPrice()}
+                          </span>
+                        </div>
+                        <div className="flex space-x-2">
+                          <button
+                            onClick={handleCheckout}
+                            className="flex-1 bg-gradient-to-r from-amber-500 to-amber-600 text-white py-3 rounded-lg font-semibold hover:from-amber-600 hover:to-amber-700 transition-all duration-300 transform hover:scale-105 shadow flex items-center justify-center space-x-2 relative overflow-hidden group text-sm"
+                          >
+                            <span>Checkout</span>
+                          </button>
+                          <button
+                            onClick={clearCart}
+                            className="px-4 py-3 border-2 border-amber-300 text-amber-800 rounded-lg hover:bg-amber-100 transition-all duration-300 transform hover:scale-105 font-semibold text-sm"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Mobile Cart Dropdown */}
+                {isCartOpen && (
+                  <div className="fixed top-14 left-1/2 transform -translate-x-1/2 w-[calc(100%-1rem)] max-h-[70vh] rounded-2xl shadow-2xl border border-amber-200/30 z-50 overflow-hidden bg-white sm:hidden">
+                    {/* Animated Background */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-amber-200 via-amber-100 to-amber-300 animate-gradient-x -z-10"></div>
+
+                    <div className="p-2 relative">
+                      {/* Mobile Header */}
+                      <div className="flex justify-between items-center mb-2">
+                        <h3 className="text-base font-bold text-amber-800">
+                          Shopping Cart
+                        </h3>
+                        <button
+                          onClick={() => setIsCartOpen(false)}
+                          className="w-6 h-6 rounded-lg bg-amber-100 hover:bg-amber-200 flex items-center justify-center transition duration-300"
+                        >
+                          <svg
+                            className="w-3.5 h-3.5 text-amber-700"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M6 18L18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+
+                      {/* Mobile Cart Items */}
+                      <div className="max-h-[50vh] overflow-y-auto pr-1">
+                        {cartItems.length === 0 ? (
+                          <div className="text-center py-3">
+                            <p className="text-amber-700 font-medium text-sm">
+                              Your cart is empty
+                            </p>
+                            <p className="text-xs text-amber-600 mt-1">
+                              Add some delicious rice!
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-1">
+                            {cartItems.map((item) => (
+                              <CartItem key={item.id} item={item} compact />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Mobile Cart Total */}
+                      {cartItems.length > 0 && (
+                        <div className="border-t border-amber-200/50 mt-2 pt-2">
+                          <div className="flex justify-between items-center text-sm text-amber-800 mb-1">
+                            <span className="font-semibold">Subtotal:</span>
+                            <span className="text-base font-bold text-amber-900">
+                              ${getTotalPrice()}
+                            </span>
+                          </div>
+                          <div className="flex space-x-1">
+                            <button
+                              onClick={handleCheckout}
+                              className="flex-1 bg-gradient-to-r from-amber-500 to-amber-600 text-white py-2 rounded-lg font-semibold hover:from-amber-600 hover:to-amber-700 transition-all duration-300 flex items-center justify-center text-sm"
+                            >
+                              Checkout
+                            </button>
+                            <button
+                              onClick={clearCart}
+                              className="px-2 py-2 border-2 border-amber-300 text-amber-800 rounded-lg hover:bg-amber-100 transition-all duration-300 text-sm font-semibold"
+                            >
+                              Clear
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Mobile Menu Button */}
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="md:hidden p-3 rounded-2xl transition duration-300 hover:bg-white/10"
+              >
+                <svg
+                  className="w-6 h-6 text-black"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 6h16M4 12h16M4 18h16"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Menu */}
+          <div
+            ref={mobileMenuRef}
+            className={`md:hidden absolute top-full left-0 right-0 rounded-2xl shadow-2xl border border-amber-200/30 transform transition-all duration-500 bg-white overflow-hidden ${
+              isMobileMenuOpen
+                ? "translate-y-0 opacity-100 pointer-events-auto"
+                : "-translate-y-2 opacity-0 pointer-events-none"
+            }`}
+          >
+            {/* Animated Background */}
+            <div className="absolute inset-0 bg-gradient-to-r from-amber-200 via-amber-100 to-amber-300 animate-gradient-x -z-10"></div>
+
+            <div className="px-4 py-4 space-y-2 relative">
+              {/* Close Button */}
+              <button
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-amber-100 hover:bg-amber-200 flex items-center justify-center transition duration-300"
+              >
+                <svg
+                  className="w-5 h-5 text-amber-700"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+
+              {/* Menu Items */}
+              {[
+                "Special",
+                "Top Selling",
+                "Products",
+                "Story",
+                "Recipes",
+                "Sustainability",
+                "Testimonials",
+                "Contact",
+              ].map((item) => (
+                <a
+                  key={item}
+                  href={`#${item.toLowerCase().replace(" ", "-")}`}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`block py-2 px-3 rounded-lg transition-all duration-300 text-sm font-medium ${
+                    activeSection === item.toLowerCase().replace(" ", "-")
+                      ? "bg-amber-100 text-amber-700 font-semibold"
+                      : "text-amber-900 hover:bg-amber-50"
+                  }`}
+                >
+                  {item}
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section
+        id="home"
+        data-section="home"
+        className="relative min-h-screen flex items-center justify-center overflow-hidden scroll-animate"
+      >
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat transform parallax-bg"
+          style={{
+            backgroundImage:
+              'url("https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=1200&auto=format&fit=crop&q=80")',
+            "--x": `${mousePosition.x - 50}px`,
+            "--y": `${mousePosition.y - 50}px`,
+          }}
+        ></div>
+
+        <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/20 to-black/40"></div>
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white">
+          <div className="max-w-4xl mx-auto">
+            <div className="mb-8">
+              <div className="inline-flex items-center justify-center px-4 py-2 sm:px-6 sm:py-3 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-8 wave-animation">
+                <span className="text-amber-300 text-sm font-semibold tracking-widest uppercase">
+                  Premium Quality Since 1942
+                </span>
+              </div>
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-serif font-bold mb-6 sm:mb-8 leading-tight">
+              <span className="block text-white typewriter">Golden Grains</span>
+              <span className="block text-amber-300 mt-4 text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-light floating">
+                Premium Rice Collection
+              </span>
+            </h1>
+
+            <p className="text-lg sm:text-xl md:text-2xl mb-8 sm:mb-12 opacity-95 font-light max-w-3xl mx-auto leading-relaxed px-4">
+              Discover the world's finest selection of organic, sustainable rice
+              varieties. Carefully sourced from the most pristine rice-growing
+              regions across the globe.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center items-center mb-12 sm:mb-16 px-4">
+              <Link href="/rice">
+                <div className="group bg-gradient-to-r from-amber-500 to-amber-600 text-white px-8 sm:px-12 py-4 sm:py-5 rounded-2xl font-bold text-lg transition-all duration-500 transform hover:scale-105 shadow-2xl hover:shadow-3xl flex items-center justify-center w-full sm:w-auto hover-3d relative overflow-hidden pulse-glow">
+                  <div className="absolute inset-0 shimmer opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                  <span className="relative z-10">Explore Collection</span>
+                  <svg
+                    className="w-5 h-5 sm:w-6 sm:h-6 ml-3 relative z-10 transform group-hover:translate-x-2 transition-transform duration-300"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M17 8l4 4m0 0l-4 4m4-4H3"
+                    />
+                  </svg>
+                </div>
+              </Link>
+
+              <button className="group border-2 border-white/80 text-white px-8 sm:px-12 py-4 sm:py-5 rounded-2xl font-bold text-lg transition-all duration-500 transform hover:scale-105 hover:bg-white hover:text-amber-900 w-full sm:w-auto hover-3d">
+                <span className="flex items-center justify-center">
+                  Watch Story
+                  <svg
+                    className="w-5 h-5 ml-2 transform group-hover:scale-110 transition-transform duration-300"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                </span>
+              </button>
+            </div>
+
+            {/* Stats */}
+            <div className="grid grid-cols-3 gap-4 sm:gap-8 max-w-2xl mx-auto px-4">
+              {[
+                { number: "50+", label: "Rice Varieties" },
+                { number: "100%", label: "Organic" },
+                { number: "5★", label: "Rated Quality" },
+              ].map((stat, index) => (
+                <div key={index} className="text-center group">
+                  <div
+                    className="text-2xl sm:text-3xl md:text-4xl font-bold text-amber-300 mb-2 floating"
+                    style={{ animationDelay: `${index * 0.5}s` }}
+                  >
+                    {stat.number}
+                  </div>
+                  <div className="text-amber-200 text-xs sm:text-sm font-medium tracking-wide">
+                    {stat.label}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Scroll Indicator */}
+        <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+          <div className="w-6 h-10 border-2 border-amber-300 rounded-full flex justify-center">
+            <div className="w-1 h-3 bg-amber-300 rounded-full mt-2"></div>
+          </div>
+        </div>
+      </section>
+
+      {/* Special Rice Section */}
+      <div id="special" data-section="special" className="scroll-animate">
+        <SpecialRiceCarousel addToCart={addToCart} />
+      </div>
+
+      {/* Top Selling Rice Carousel */}
+      <div
+        id="top-selling"
+        data-section="top-selling"
+        className="scroll-animate"
+      >
+        <TopSellingCarousel addToCart={addToCart} />
+      </div>
+
+      {/* New: Recipes Section */}
+      <section
+        id="recipes"
+        className="py-16 sm:py-24 bg-gradient-to-br from-orange-50 to-amber-100 scroll-animate"
+        data-section="recipes"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12 sm:mb-20">
+            <div className="inline-flex items-center justify-center mb-6">
+              <div className="h-px w-8 sm:w-16 bg-amber-300/60 mr-2 sm:mr-4"></div>
+              <span className="text-amber-600/90 font-medium tracking-widest text-xs sm:text-sm uppercase bg-amber-50 px-3 sm:px-4 py-1 sm:py-2 rounded-full">
+                Culinary Inspiration
+              </span>
+              <div className="h-px w-8 sm:w-16 bg-amber-300/60 ml-2 sm:ml-4"></div>
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-serif font-light text-amber-900 mb-4 sm:mb-6 tracking-tight">
+              Perfect <span className="font-normal italic">Recipes</span>
+            </h2>
+            <p className="text-base sm:text-lg text-amber-700 max-w-2xl mx-auto px-4">
+              Discover delicious recipes to make the most of your Golden Grains
+              rice
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+            {recipes.map((recipe, index) => (
+              <div
+                key={recipe.id}
+                className="group bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 border border-amber-100/50 hover-3d scroll-animate"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                <div className="relative h-48 sm:h-56 overflow-hidden">
+                  <img
+                    src={recipe.image}
+                    alt={recipe.title}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  />
+                  <div className="absolute top-4 right-4">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-medium ${
+                        recipe.difficulty === "Easy"
+                          ? "bg-green-500 text-white"
+                          : recipe.difficulty === "Medium"
+                          ? "bg-amber-500 text-white"
+                          : "bg-red-500 text-white"
+                      }`}
+                    >
+                      {recipe.difficulty}
+                    </span>
+                  </div>
+                </div>
+                <div className="p-6">
+                  <h3 className="text-xl font-serif font-semibold text-amber-900 mb-2">
+                    {recipe.title}
+                  </h3>
+                  <div className="flex items-center text-amber-600 mb-4">
+                    <svg
+                      className="w-4 h-4 mr-1"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <span className="text-sm">{recipe.time}</span>
+                  </div>
+                  <button className="w-full bg-gradient-to-r from-amber-500 to-amber-600 text-white py-3 rounded-xl font-medium hover:from-amber-600 hover:to-amber-700 transition-all duration-300 transform hover:-translate-y-0.5">
+                    View Recipe
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* New: Testimonials Section */}
+
+      {/* Refined Story Section with Transparent Local Background Image */}
+      <section
+        id="story"
+        className="py-12 sm:py-16 relative overflow-hidden bg-gradient-to-br from-amber-50 via-amber-100 to-amber-200"
+        data-section="story"
+      >
+        {/* ✅ Transparent background image (smaller and shifted right) */}
+        <div
+          className="absolute inset-0 bg-[url('/rice2.png')] bg-no-repeat bg-contain opacity-90 "
+          style={{
+            backgroundPosition: "80% center", // move image more to right
+            mixBlendMode: "multiply",
+            backgroundSize: "40%", // reduce image size (try 40–60%)
+          }}
+        ></div>
+
+        {/* ✅ Soft amber overlay gradient for warmth and readability */}
+
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-8 sm:mb-12">
+            <div className="inline-flex items-center justify-center mb-4">
+              <div className="h-px w-6 sm:w-12 bg-amber-300/50 mr-2 sm:mr-3"></div>
+              <span className="text-amber-700/80 font-medium tracking-widest uppercase text-sm">
+                Our Heritage
+              </span>
+              <div className="h-px w-6 sm:w-12 bg-amber-300/50 ml-2 sm:ml-3"></div>
+            </div>
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif font-light text-amber-900 mb-3 sm:mb-4 tracking-tight">
+              The Art of{" "}
+              <span className="font-normal italic">Perfect Rice</span>
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10 items-center relative">
+            <div className="relative">
+              <div className="relative rounded-xl sm:rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-500">
+                <img
+                  src="https://images.unsplash.com/photo-1562967916-eb82221dfb92?w=700&auto=format&fit=crop&q=80"
+                  alt="Rice Farming"
+                  className="w-full h-56 sm:h-64 lg:h-72 object-cover hover:scale-105 transition duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
+              </div>
+              <div className="absolute -bottom-3 -right-3 w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-r from-amber-500 to-amber-600 rounded-lg sm:rounded-xl flex items-center justify-center text-white text-xl sm:text-2xl shadow-lg">
+                🌾
+              </div>
+            </div>
+
+            <div className="space-y-3 sm:space-y-4">
+              <div className="bg-white/90 backdrop-blur-sm rounded-lg sm:rounded-xl p-4 sm:p-6 border border-amber-100 shadow-sm hover:shadow-md transition-all duration-300">
+                <h3 className="text-lg sm:text-xl font-serif font-semibold text-amber-900 mb-2 sm:mb-3">
+                  Generations of Expertise
+                </h3>
+                <p className="text-amber-800/90 leading-relaxed text-xs sm:text-sm">
+                  For over three generations, our family has cultivated the
+                  finest rice varieties, combining traditional farming methods
+                  with modern sustainable practices.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <div className="bg-gradient-to-br from-amber-500 to-amber-600 rounded-lg sm:rounded-xl p-3 sm:p-4 text-white text-center hover:scale-105 transition duration-300">
+                  <div className="text-xl sm:text-2xl font-bold mb-1">1942</div>
+                  <div className="text-amber-100 text-xs">
+                    Family Legacy Began
+                  </div>
+                </div>
+                <div className="bg-gradient-to-br from-amber-400 to-amber-500 rounded-lg sm:rounded-xl p-3 sm:p-4 text-white text-center hover:scale-105 transition duration-300">
+                  <div className="text-xl sm:text-2xl font-bold mb-1">15+</div>
+                  <div className="text-amber-100 text-xs">
+                    Countries Sourced
+                  </div>
+                </div>
+              </div>
+
+              {/* Compact Quality Badge */}
+              <div className="flex justify-center">
+                <div className="inline-flex items-center bg-white/60 backdrop-blur-sm rounded-full px-4 py-2 border border-amber-200/40 shadow-sm">
+                  <div className="w-1.5 h-1.5 bg-green-500 rounded-full mr-2"></div>
+                  <span className="text-amber-700/70 text-xs font-light">
+                    Family-Owned Since 1942
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gradient-to-r from-amber-900 to-amber-800 text-amber-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+          <div className="grid lg:grid-cols-4 gap-8">
+            {/* Brand */}
+            <div className="space-y-4">
+              <div className="flex items-center space-x-3">
+                <div className="bg-amber-500 p-2 rounded-xl shadow-md">
+                  <span className="text-xl">🌾</span>
+                </div>
+                <div>
+                  <div className="text-xl font-bold text-white">
+                    Golden Grains
+                  </div>
+                  <div className="text-amber-200 text-sm">
+                    Premium Rice Collections
+                  </div>
+                </div>
+              </div>
+              <p className="text-amber-200 leading-relaxed text-sm">
+                World's finest rice varieties, curated for exceptional culinary
+                experiences.
+              </p>
+            </div>
+
+            {/* Links */}
+            {["Products", "Company", "Support"].map((section) => (
+              <div key={section} className="space-y-4">
+                <div className="text-white font-semibold text-sm">
+                  {section}
+                </div>
+                <div className="space-y-2 text-amber-200 text-sm">
+                  {["About", "Quality", "Contact"].map((link) => (
+                    <div
+                      key={link}
+                      className="hover:text-white cursor-pointer transition-colors duration-300 hover:translate-x-1"
+                    >
+                      {link}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            {/* Contact */}
+            <div className="space-y-4">
+              <div className="text-white font-semibold text-sm">Contact</div>
+              <div className="space-y-2 text-amber-200 text-sm">
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs">📞</span>
+                  <span>+1 (555) 123-4567</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs">✉️</span>
+                  <span>hello@goldengrains.com</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs">📍</span>
+                  <span>123 Premium Street</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-amber-700 mt-8 pt-6 text-center text-amber-300 text-sm">
+            <div>© 2024 Golden Grains Premium. All rights reserved.</div>
+          </div>
+        </div>
       </footer>
     </div>
   );
