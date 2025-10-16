@@ -236,7 +236,18 @@ const TopSellingCarousel = ({ addToCart }) => {
       <div className="absolute top-4 right-4 w-2 h-2 bg-amber-400 rounded-full opacity-60 animate-pulse-medium"></div>
       <div className="absolute bottom-4 left-4 w-2 h-2 bg-amber-400 rounded-full opacity-60 animate-pulse-fast"></div>
       <div className="absolute bottom-4 right-4 w-2 h-2 bg-amber-400 rounded-full opacity-60 animate-pulse-slow"></div>
-
+      <div
+        className="bg-image"
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage: "url('/rice5.png')",
+          backgroundSize: "75%",
+          backgroundPosition: "-35% center", // 👈 pushes image more to the left
+          backgroundRepeat: "no-repeat",
+          mixBlendMode: "multiply",
+        }}
+      ></div>
       <div
         ref={containerRef}
         className="relative max-w-7xl mx-auto px-4 sm:px-5 lg:px-6"
@@ -931,6 +942,23 @@ const TopSellingCarousel = ({ addToCart }) => {
 
         .delay-200 {
           animation-delay: 200ms;
+        }
+
+        .bg-image {
+          opacity: 0; /* start invisible */
+          transform: scale(0.95); /* slightly smaller at start */
+          animation: fadeInBg 2s ease-out forwards; /* 2s smooth fade-in */
+        }
+
+        @keyframes fadeInBg {
+          0% {
+            opacity: 0;
+            transform: scale(0.95);
+          }
+          100% {
+            opacity: 0.7; /* final opacity */
+            transform: scale(1);
+          }
         }
       `}</style>
     </section>

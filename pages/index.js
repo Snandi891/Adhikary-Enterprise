@@ -568,6 +568,7 @@ export default function Home() {
       </Head>
 
       <style jsx global>{`
+        /* Keyframes */
         @keyframes fadeInUp {
           from {
             opacity: 0;
@@ -578,6 +579,7 @@ export default function Home() {
             transform: translateY(0) scale(1);
           }
         }
+
         @keyframes float {
           0%,
           100% {
@@ -587,6 +589,7 @@ export default function Home() {
             transform: translateY(-20px) rotate(1deg);
           }
         }
+
         @keyframes shimmer {
           0% {
             background-position: -1000px 0;
@@ -595,6 +598,7 @@ export default function Home() {
             background-position: 1000px 0;
           }
         }
+
         @keyframes typewriter {
           from {
             width: 0;
@@ -603,6 +607,7 @@ export default function Home() {
             width: 100%;
           }
         }
+
         @keyframes blink {
           0%,
           100% {
@@ -612,6 +617,7 @@ export default function Home() {
             opacity: 0;
           }
         }
+
         @keyframes gradient-shift {
           0%,
           100% {
@@ -621,6 +627,7 @@ export default function Home() {
             background-position: 100% 50%;
           }
         }
+
         @keyframes slideInFromTop {
           from {
             opacity: 0;
@@ -631,6 +638,7 @@ export default function Home() {
             transform: translateY(0);
           }
         }
+
         @keyframes pulse-glow {
           0%,
           100% {
@@ -640,6 +648,7 @@ export default function Home() {
             box-shadow: 0 0 40px rgba(245, 158, 11, 0.6);
           }
         }
+
         @keyframes rotate3d {
           from {
             transform: perspective(1000px) rotateY(0deg);
@@ -648,6 +657,7 @@ export default function Home() {
             transform: perspective(1000px) rotateY(360deg);
           }
         }
+
         @keyframes wave {
           0% {
             transform: translateX(0);
@@ -659,6 +669,7 @@ export default function Home() {
             transform: translateX(0);
           }
         }
+
         @keyframes fadeIn {
           from {
             opacity: 0;
@@ -670,97 +681,51 @@ export default function Home() {
           }
         }
 
-        .animate-in {
-          animation: fadeInUp 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
-        }
-        .scroll-animate {
-          opacity: 0;
-        }
-        .floating {
-          animation: float 6s ease-in-out infinite;
-        }
-        .shimmer {
-          background: linear-gradient(
-            90deg,
-            transparent,
-            rgba(255, 255, 255, 0.4),
-            transparent
-          );
-          background-size: 1000px 100%;
-          animation: shimmer 2s infinite;
-        }
-        .typewriter {
-          overflow: hidden;
-          border-right: 2px solid;
-          white-space: nowrap;
-          animation: typewriter 3s steps(40) 1s both, blink 0.8s infinite;
-        }
-        .glass-effect {
-          backdrop-filter: blur(20px);
-          background: rgba(255, 255, 255, 0.1);
-          border: 1px solid rgba(255, 255, 255, 0.2);
-        }
-        .gradient-text {
-          background: linear-gradient(
-            135deg,
-            #d97706 0%,
-            #92400e 50%,
-            #f59e0b 100%
-          );
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-        }
-        .hover-3d {
-          transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-        .hover-3d:hover {
-          transform: translateY(-10px) rotateX(5deg) rotateY(5deg);
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        }
-        .morph-border {
-          background: linear-gradient(90deg, #f59e0b, #d97706, #f59e0b);
-          background-size: 200% 100%;
-          animation: gradient-shift 3s ease infinite;
-        }
-        .parallax-bg {
-          transform: translate(calc(var(--x) / 50), calc(var(--y) / 50));
-        }
-        .mobile-menu-slide {
-          animation: slideInFromTop 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)
-            forwards;
-        }
-        .pulse-glow {
-          animation: pulse-glow 2s ease-in-out infinite;
-        }
-        .rotate-3d {
-          animation: rotate3d 20s linear infinite;
-        }
-        .wave-animation {
-          animation: wave 2s ease-in-out infinite;
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.5s ease-out;
-        }
-
-        .scroll-progress {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 3px;
-          background: linear-gradient(90deg, #f59e0b, #d97706, #f59e0b);
-          transform-origin: left;
-          z-index: 1000;
-        }
-
-        @media (max-width: 768px) {
-          .typewriter {
-            animation: none;
-            border-right: none;
-            white-space: normal;
+        @keyframes scroll {
+          0% {
+            transform: translateY(0);
+            opacity: 1;
+          }
+          100% {
+            transform: translateY(12px);
+            opacity: 0;
           }
         }
+
+        @keyframes grain {
+          0%,
+          100% {
+            transform: translate(0, 0);
+          }
+          10% {
+            transform: translate(-5%, -10%);
+          }
+          20% {
+            transform: translate(-15%, 5%);
+          }
+          30% {
+            transform: translate(7%, -25%);
+          }
+          40% {
+            transform: translate(-5%, 25%);
+          }
+          50% {
+            transform: translate(-15%, 10%);
+          }
+          60% {
+            transform: translate(15%, 0%);
+          }
+          70% {
+            transform: translate(0%, 15%);
+          }
+          80% {
+            transform: translate(3%, 35%);
+          }
+          90% {
+            transform: translate(-10%, 10%);
+          }
+        }
+
         @keyframes gradient-x {
           0%,
           100% {
@@ -771,9 +736,335 @@ export default function Home() {
           }
         }
 
+        @keyframes bounce-slow {
+          0%,
+          100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-20px);
+          }
+        }
+
+        @keyframes slide-in-left {
+          from {
+            opacity: 0;
+            transform: translateX(-50px);
+          }
+          to {
+            opacity: 1;
+            transform: translateX(0);
+          }
+        }
+
+        @keyframes slide-in-right {
+          from {
+            opacity: 0;
+            transform: translateX(50px);
+          }
+          to {
+            opacity: 1;
+            transform: translateX(0);
+          }
+        }
+
+        /* Animation Classes */
+        .animate-in {
+          animation: fadeInUp 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .scroll-animate {
+          opacity: 0;
+          transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .scroll-animate.animated {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        .floating {
+          animation: float 6s ease-in-out infinite;
+        }
+
+        .floating-slow {
+          animation: float 8s ease-in-out infinite;
+        }
+
+        .floating-fast {
+          animation: float 4s ease-in-out infinite;
+        }
+
+        .shimmer {
+          background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 255, 255, 0.4),
+            transparent
+          );
+          background-size: 1000px 100%;
+          animation: shimmer 2s infinite;
+        }
+
+        .typewriter {
+          overflow: hidden;
+          border-right: 3px solid #fbbf24;
+          white-space: nowrap;
+          margin: 0 auto;
+          animation: typewriter 3.5s steps(40, end),
+            blink 0.75s step-end infinite;
+        }
+
+        .glass-effect {
+          backdrop-filter: blur(20px);
+          background: rgba(255, 255, 255, 0.1);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .gradient-text {
+          background: linear-gradient(
+            135deg,
+            #d97706 0%,
+            #92400e 50%,
+            #f59e0b 100%
+          );
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+          background-size: 200% 200%;
+          animation: gradient-shift 3s ease infinite;
+        }
+
+        .hover-3d {
+          transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+          transform-style: preserve-3d;
+        }
+
+        .hover-3d:hover {
+          transform: translateY(-10px) rotateX(5deg) rotateY(5deg);
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25),
+            0 0 50px rgba(245, 158, 11, 0.3);
+        }
+
+        .morph-border {
+          background: linear-gradient(90deg, #f59e0b, #d97706, #f59e0b);
+          background-size: 200% 100%;
+          animation: gradient-shift 3s ease infinite;
+        }
+
+        .parallax-bg {
+          transition: transform 0.1s ease-out;
+          will-change: transform;
+        }
+
+        .mobile-menu-slide {
+          animation: slideInFromTop 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)
+            forwards;
+        }
+
+        .pulse-glow {
+          animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        .rotate-3d {
+          animation: rotate3d 20s linear infinite;
+        }
+
+        .wave-animation {
+          animation: wave 2s ease-in-out infinite;
+        }
+
+        .animate-fadeIn {
+          animation: fadeIn 0.5s ease-out;
+        }
+
+        .animate-scroll {
+          animation: scroll 2s infinite;
+        }
+
+        .grain-texture {
+          animation: grain 8s steps(10) infinite;
+          background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
         .animate-gradient-x {
           background-size: 200% 200%;
           animation: gradient-x 6s ease infinite;
+        }
+
+        .animate-bounce-slow {
+          animation: bounce-slow 3s ease-in-out infinite;
+        }
+
+        .animate-slide-in-left {
+          animation: slide-in-left 0.8s ease-out forwards;
+        }
+
+        .animate-slide-in-right {
+          animation: slide-in-right 0.8s ease-out forwards;
+        }
+
+        /* Scroll Progress */
+        .scroll-progress {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 3px;
+          background: linear-gradient(90deg, #f59e0b, #d97706, #f59e0b);
+          transform-origin: left;
+          z-index: 1000;
+          background-size: 200% 100%;
+          animation: gradient-x 3s ease infinite;
+        }
+
+        /* Enhanced Button Effects */
+        .btn-glow {
+          position: relative;
+          overflow: hidden;
+        }
+
+        .btn-glow::before {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: -100%;
+          width: 100%;
+          height: 100%;
+          background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 255, 255, 0.2),
+            transparent
+          );
+          transition: left 0.5s;
+        }
+
+        .btn-glow:hover::before {
+          left: 100%;
+        }
+
+        /* Text Shadow Effects */
+        .text-glow {
+          text-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+        }
+
+        .text-glow-strong {
+          text-shadow: 0 0 30px rgba(245, 158, 11, 0.7),
+            0 0 60px rgba(245, 158, 11, 0.4);
+        }
+
+        /* Backdrop Effects */
+        .backdrop-blur-lg {
+          backdrop-filter: blur(20px);
+        }
+
+        .backdrop-blur-xl {
+          backdrop-filter: blur(24px);
+        }
+
+        /* Mobile Optimizations */
+        @media (max-width: 768px) {
+          .typewriter {
+            animation: none;
+            border-right: none;
+            white-space: normal;
+            overflow: visible;
+          }
+
+          .floating {
+            animation: float 8s ease-in-out infinite;
+          }
+
+          .hover-3d:hover {
+            transform: translateY(-5px);
+          }
+
+          .glass-effect {
+            backdrop-filter: blur(10px);
+          }
+
+          /* Reduce animation intensity on mobile for performance */
+          .parallax-bg {
+            transform: none !important;
+          }
+
+          .grain-texture {
+            animation-duration: 12s;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .scroll-animate {
+            transition-duration: 0.6s;
+          }
+
+          .pulse-glow {
+            animation-duration: 3s;
+          }
+        }
+
+        /* Reduced motion support */
+        @media (prefers-reduced-motion: reduce) {
+          .floating,
+          .wave-animation,
+          .pulse-glow,
+          .rotate-3d,
+          .typewriter,
+          .shimmer,
+          .grain-texture,
+          .animate-scroll,
+          .animate-gradient-x,
+          .animate-bounce-slow {
+            animation: none;
+          }
+
+          .hover-3d:hover {
+            transform: translateY(-2px);
+          }
+
+          .parallax-bg {
+            transform: none !important;
+          }
+        }
+
+        /* High contrast mode support */
+        @media (prefers-contrast: high) {
+          .glass-effect {
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid white;
+          }
+
+          .gradient-text {
+            background: none;
+            -webkit-text-fill-color: initial;
+            color: #d97706;
+          }
+        }
+
+        /* Dark mode optimizations */
+        @media (prefers-color-scheme: dark) {
+          .glass-effect {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+          }
+        }
+
+        .bg-image {
+          opacity: 0;
+          transform: scale(0.95);
+          animation: fadeInBg 2s ease-out forwards;
+        }
+
+        @keyframes fadeInBg {
+          0% {
+            opacity: 0;
+            transform: scale(0.95);
+          }
+          100% {
+            opacity: 0.7;
+            transform: scale(1);
+          }
         }
       `}</style>
 
@@ -1381,13 +1672,11 @@ export default function Home() {
           className="absolute inset-0 bg-cover bg-center bg-no-repeat transform parallax-bg"
           style={{
             backgroundImage:
-              'url("https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=1200&auto=format&fit=crop&q=80")',
+              'url("https://static.vecteezy.com/system/resources/previews/046/760/069/non_2x/freshly-harvested-rice-grains-in-wooden-bowl-outdoors-in-daylight-free-photo.jpeg")',
             "--x": `${mousePosition.x - 50}px`,
             "--y": `${mousePosition.y - 50}px`,
           }}
         ></div>
-
-        <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/20 to-black/40"></div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white">
           <div className="max-w-4xl mx-auto">
@@ -1499,14 +1788,32 @@ export default function Home() {
       {/* New: Recipes Section */}
       <section
         id="recipes"
-        className="py-16 sm:py-24 bg-gradient-to-br from-orange-50 to-amber-100 scroll-animate"
+        className="relative py-16 sm:py-24 bg-gradient-to-br from-orange-50 to-amber-100 overflow-hidden scroll-animate"
         data-section="recipes"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* 🔸 Background Image */}
+        <div
+          className="bg-image"
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundImage: "url('/rice6.png')",
+            backgroundSize: "85%", // reduced for balance
+            backgroundPosition: "center center", // perfectly centered
+            backgroundRepeat: "no-repeat",
+            opacity: 0.7, // controlled directly here for better layering
+            mixBlendMode: "multiply",
+            zIndex: 0, // behind everything
+            pointerEvents: "none", // ensures no interference
+          }}
+        ></div>
+
+        {/* 🔸 Content */}
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12 sm:mb-20">
             <div className="inline-flex items-center justify-center mb-6">
               <div className="h-px w-8 sm:w-16 bg-amber-300/60 mr-2 sm:mr-4"></div>
-              <span className="text-amber-600/90 font-medium tracking-widest text-xs sm:text-sm uppercase bg-amber-50 px-3 sm:px-4 py-1 sm:py-2 rounded-full">
+              <span className="text-amber-600/90 font-medium tracking-widest text-xs sm:text-sm uppercase bg-amber-50 px-3 sm:px-4 py-1 sm:py-2 rounded-full shadow-sm">
                 Culinary Inspiration
               </span>
               <div className="h-px w-8 sm:w-16 bg-amber-300/60 ml-2 sm:ml-4"></div>
@@ -1520,11 +1827,12 @@ export default function Home() {
             </p>
           </div>
 
+          {/* 🔸 Recipes Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             {recipes.map((recipe, index) => (
               <div
                 key={recipe.id}
-                className="group bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 border border-amber-100/50 hover-3d scroll-animate"
+                className="group bg-white/90 backdrop-blur-md rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-500 border border-amber-100/50 transform hover:-translate-y-1"
                 style={{ animationDelay: `${index * 0.1}s` }}
               >
                 <div className="relative h-48 sm:h-56 overflow-hidden">
