@@ -144,9 +144,11 @@ const TopSellingCarousel = ({ addToCart }) => {
 
   // Calculate savings
   const calculateSavings = (originalPrice, price) => {
-    const original = parseFloat(originalPrice.replace("$", ""));
-    const current = parseFloat(price.replace("$", ""));
-    return (original - current).toFixed(2);
+    const original = parseFloat(originalPrice.replace(/[^0-9.-]+/g, ""));
+    const current = parseFloat(price.replace(/[^0-9.-]+/g, ""));
+    return (original - current).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+    });
   };
 
   // Get accent color classes
@@ -373,7 +375,7 @@ const TopSellingCarousel = ({ addToCart }) => {
                         <div
                           className={`bg-gradient-to-r ${accent.gradient} text-white px-2 md:px-2.5 py-1 rounded-full text-[10px] md:text-[11px] font-medium shadow-lg backdrop-blur-sm border border-white/20 animate-pulse-gentle`}
                         >
-                          #{index + 1} in {rice.category}
+                          {rice.category}
                         </div>
                       </div>
 
@@ -450,7 +452,7 @@ const TopSellingCarousel = ({ addToCart }) => {
                         <div
                           className={`${accent.text} bg-${accent.light} px-2 py-1 rounded-full text-[10px] font-bold border border-${accent.light}/50`}
                         >
-                          Save $
+                          Save ₹
                           {calculateSavings(rice.originalPrice, rice.price)}
                         </div>
                       </div>

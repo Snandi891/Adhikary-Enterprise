@@ -103,7 +103,7 @@ const SpecialRiceCarousel = ({ addToCart }) => {
   };
 
   if (!specialRice.length)
-    return <p className="text-center py-20 text-lg">Loading special rice...</p>;
+    return <p className="text-center py-20 text-lg">Loading Basmati rice...</p>;
 
   return (
     <section
@@ -127,15 +127,15 @@ const SpecialRiceCarousel = ({ addToCart }) => {
         <div className="text-center mb-8 md:mb-12 lg:mb-16">
           <div className="inline-flex items-center bg-gradient-to-r from-amber-500 to-amber-600 text-white px-4 py-2 rounded-full text-xs font-bold mb-4 shadow border border-amber-400/30">
             <span className="w-1.5 h-1.5 bg-amber-200 rounded-full mr-2 animate-pulse"></span>
-            🌾 Premium Rice
+            Exquisite Basmati
             <span className="w-1.5 h-1.5 bg-amber-200 rounded-full ml-2 animate-pulse"></span>
           </div>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-amber-900 mb-2">
-            Golden Grains
+            Adhikary Enterprise, Royal Taste
           </h2>
           <p className="text-base text-amber-800/80 max-w-2xl mx-auto">
-            Discover our exclusive selection of the world's finest rice
-            varieties
+            Savor the aroma, texture, and flavor of India's finest Basmati
+            rice—crafted for culinary perfection and unforgettable meals.
           </p>
         </div>
 
@@ -248,14 +248,15 @@ const SpecialRiceCarousel = ({ addToCart }) => {
                         <span className="text-xl font-bold text-amber-600">
                           {rice.price}
                         </span>
-                        <span className="text-sm text-amber-500/80 line-through ml-1">
+                        <span className="text-sm text-amber-500/80 line-through ml-3">
                           {rice.originalPrice}
                         </span>
                       </div>
+
                       <div className="text-amber-700 bg-amber-100/50 px-2 py-1 rounded-full text-xs font-semibold">
                         Save{" "}
-                        {rice.originalPrice.replace("$", "") -
-                          rice.price.replace("$", "")}
+                        {rice.originalPrice.replace("₹", "") -
+                          rice.price.replace("₹", "")}
                       </div>
                     </div>
 
